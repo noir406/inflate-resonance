@@ -602,10 +602,11 @@
   let tankBaseImg = null;
 
   let currentStream = null;
-  let currentZipBytes = null;
   let measuredRatio = 1.0;
   let unlockedHfAudio = null;   // Float32Array when Gate B passes
   let unlockedHdImg = null;     // HTMLImageElement when Gate B passes
+  let unlockedHdUrl = null;     // Blob URL to revoke on replacement
+  let couplingSeq = 0;          // Monotonic sequence guard against rapid slider async race
   let gateBPass = false;
   let gateAPass = false;
   let bgLevel = 0;
@@ -699,8 +700,9 @@
     let hasMagic = (bytes.length >= 20 && bytes[0]===0x45 && bytes[1]===0x56 && bytes[2]===0x43 && bytes[3]===0x42);
     let expectedLen = totalNeeded;
     let okCrc = false;
-    unlockedHfAudio = null;
-    unlockedHdImg = null;
+    let hfAudio = null;
+    let hdImg = null;
+    let hdUrl = null;
 
     if (hasMagic) {
       const dv = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
@@ -733,30 +735,40 @@
               rec[i] = (q / HF_LEVELS) * sReal;
             }
           }
-          unlockedHfAudio = rec;
+          hfAudio = rec;
           // Load extracted HD Rick PNG
-          const url = URL.createObjectURL(new Blob([hdPng], { type: 'image/png' }));
-          unlockedHdImg = await new Promise(res => {
-            const im = new Image(); im.onload = () => res(im); im.onerror = () => res(null); im.src = url;
+          hdUrl = URL.createObjectURL(new Blob([hdPng], { type: 'image/png' }));
+          hdImg = await new Promise(res => {
+            const im = new Image(); im.onload = () => res(im); im.onerror = () => res(null); im.src = hdUrl;
           });
         }
       }
     }
-    return { okCrc, hasMagic, extractedLen: Math.min(bytes.length, expectedLen), expectedLen, storedBlocks: ext.storedBlocks, sideBlocks: ext.sideBlocks };
+    return { okCrc, hasMagic, extractedLen: Math.min(bytes.length, expectedLen), expectedLen, storedBlocks: ext.storedBlocks, sideBlocks: ext.sideBlocks, hfAudio, hdImg, hdUrl };
   }
 
   async function updateCoupling(ratioPct, externalInfo = null) {
+    const mySeq = ++couplingSeq;
     const stream = externalInfo ? externalInfo.compData : encode9BitDeflate(baseWavBytes, evcbTemplate, ratioPct);
-    currentStream = stream;
     const rawLen = externalInfo ? externalInfo.uncompSize : baseWavBytes.length;
     const compLen = externalInfo ? externalInfo.compSize : stream.length;
-    measuredRatio = compLen / Math.max(1, rawLen);
-    if (!externalInfo) {
-      currentZipBytes = buildTwoEntryZip(tankPngBytes, baseWavBytes, stream);
+    const localRatio = compLen / Math.max(1, rawLen);
+
+    // Verify Gate B directly on the REAL DEFLATE bitstream (pure async, no global writes yet)
+    const bRes = await decodeEvcbAndVerify(stream);
+    if (mySeq !== couplingSeq) {
+      // Stale in-flight promise from an earlier slider position — drop it cleanly!
+      if (bRes.hdUrl) URL.revokeObjectURL(bRes.hdUrl);
+      return;
     }
 
-    // Verify Gate B directly on the REAL DEFLATE bitstream!
-    const bRes = await decodeEvcbAndVerify(stream);
+    // Commit globals atomically only for the latest sequence token!
+    if (unlockedHdUrl) URL.revokeObjectURL(unlockedHdUrl);
+    currentStream = stream;
+    measuredRatio = localRatio;
+    unlockedHfAudio = bRes.hfAudio;
+    unlockedHdImg = bRes.hdImg;
+    unlockedHdUrl = bRes.hdUrl;
     gateBPass = bRes.okCrc;
 
     // Evaluate Gate A resonance (R * 2/3 == 1.000 within +/- 1.8%)
@@ -939,8 +951,9 @@
   $('btnPlay').addEventListener('click', playFittedAudio);
   $('btnStop').addEventListener('click', stopAudio);
   $('btnDlZip').addEventListener('click', () => {
-    if (!currentZipBytes) return;
-    const url = URL.createObjectURL(new Blob([currentZipBytes], { type: 'application/zip' }));
+    if (!currentStream || !baseWavBytes) return;
+    const zipBytes = buildTwoEntryZip(tankPngBytes, baseWavBytes, currentStream);
+    const url = URL.createObjectURL(new Blob([zipBytes], { type: 'application/zip' }));
     const a = document.createElement('a'); a.href = url; a.download = `rick_ab_${Math.round(measuredRatio*100)}pct.zip`;
     document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 1000);
   });
