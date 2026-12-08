@@ -49,3 +49,4 @@
 - **雪花 PNG 双钥匙 + 零冗余 1× 完美保密 OTP 实验室**：https://noir406.github.io/inflate-resonance/dual-lock.html
 - **三面派 MP4 噪声锁实验室（ISOBMFF `uuid` 盒，双击正常播视频 + 双钥匙变脸双 MP4）**：https://noir406.github.io/inflate-resonance/mp4-lock.html
 - 预置对照样本：[`samples/dual_noise_lock_pack.zip`](samples/dual_noise_lock_pack.zip) · [`samples/triple_face_carrier.mp4`](samples/triple_face_carrier.mp4) · [`samples/key_A_sun.png`](samples/key_A_sun.png) · [`samples/key_B_moon.png`](samples/key_B_moon.png)
+- **CDMA 4× 膨胀正交滤波器实验室（无密码纯线性代数内积消零）**：https://noir406.github.io/inflate-resonance/cdma-filter.html （对照包：[`samples/cdma_4x_inflated.zip`](samples/cdma_4x_inflated.zip)）
