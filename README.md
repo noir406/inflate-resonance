@@ -1,52 +1,53 @@
 # inflate-resonance
 
-> **反压缩膨胀 × 信号与系统共振对焦 × RFC 1951 副信道门槛实验**  
-> Inspired by [Henglie/Evihcra](https://github.com/Henglie/Evihcra)
-
-🌐 **在线交互演示 / Live Demo**: https://noir406.github.io/inflate-resonance/  
-*(单文件纯前端离线实现，所有 DEFLATE 解析、副信道提取与音频 DSP 均在浏览器本地完成)*
+> **反压缩膨胀 × 信号与系统 × 正交滤波 × 可否认噪声锁 —— 纯前端离线交互实验合集**  
+> Inspired by [Henglie/Evihcra](https://github.com/Henglie/Evihcra) · 姊妹项目：[noir406/zip-player](https://github.com/noir406/zip-player)（6,964 层套娃 ZIP 30FPS 播放 Bad Apple!!）
 
 ---
 
-## 核心机制：A + B 双锁联动（不到 150% 膨胀角无法无损还原）
+## 🌐 在线实验导航（纯前端本地运算，打开即玩）
 
-用 **WinRAR / 7-Zip / Python `zipfile`** 正常解压本实验产出的压缩包完全合规，但直接解压得到的只是：
-- 一张白底诱饵 / 黑底模糊的幻影坦克底图 `rick_tank_base.png`；
-- 一段 600 Hz 低通闷响（SNR `2.1 dB`）且做了 `2/3x` 时间预压缩（1.5x 加速变调）的底轨音频 `rick_base.wav`。
-
-只有把压缩包的 **DEFLATE 膨胀倍率**拉到共振点，两个独立门限才会同时解锁：
-
-### Gate B · 离散副信道带宽门槛（RFC 1951 §3.2.4）
-- 真正的高频人声残差（将 SNR 从 `2.1 dB` 恢复至 `13.2 dB`）与高清锐化显影图被打包进带 CRC32 校验的 `EVCB` 容器（`14,210 B`），编码进 **RFC 1951 合法 Stored 块**的两个标准解压器会直接丢弃的自由度：
-  1. Stored 块头字节的 **高 5 bit 对齐忽略位**（RFC 1951 §3.2.4）
-  2. 块数据长度的 **低 4 bit**（`LEN = 1 + nibble ∈ [1..16]`）
-- 每块合法携带 `9 bit` 副信道并产生 `+5 B` DEFLATE 膨胀开销 → 物理上至少需要 `12,632` 个 Stored 块，将无损重构门槛锁死在 **`147.74%`**。
-- 低于门槛时副信道被物理截断、CRC32 失败；超过门槛（过采样区）则持续保持 100% 无损。
-
-### Gate A · 连续信号共振角对焦
-- 解码器直接读取当前 `.zip` 的实测膨胀率 $R = \text{comp\_size} / \text{uncomp\_size}$，作为音频逆拉伸倍率（支持 **Lanczos-3 Sinc / WSOLA / STFT Phase Vocoder** 三引擎实时切换）与幻影坦克的逐行相位解错切角。
-- 仅当 $R = 150.0\%$ 时，$1.50 \times \frac{2}{3} = 1.000$，时间轴、音高与画面错切同时归零锁焦。
+| 实验模块 | 在线直达链接 | 核心原理与玩法 |
+|---|---|---|
+| **① A+B 膨胀共振双锁** | https://noir406.github.io/inflate-resonance/ | **RFC 1951 副信道带宽门槛（147.7%）× 连续共振角（150.0%）**：低于门槛残差物理截断、高于门槛过采样无损，仅 150% 音画同时锁焦；支持拖入真实 `Evihcra` 压缩包联动测倍率 |
+| **② CDMA 4× 正交滤波器** | https://noir406.github.io/inflate-resonance/cdma-filter.html | **零密码黑盒 · 纯线性代数内积消零**：用 4× 膨胀扩出 4 维 Walsh-Hadamard 正交空间，把目标 $a$ 与 3 个干扰幻影坦克 $b_1,b_2,b_3$ 混成一体；手拧 4 维滤波器 $c=[c_0,c_1,c_2,c_3]$，当 $\langle c,b_i\rangle=0$ 时 Web Audio 硬件反相消零，纯净滤出 $a$ |
+| **③ 两面派噪声锁（PNG + OTP）** | https://noir406.github.io/inflate-resonance/dual-lock.html | **任意文件即钥匙 + 可否认加密**：同一块 `~8.00 bit/B` 雪花 PNG，不插钥匙听原版白噪声；插钥匙 A/B 实时演示 `0%→100%` 渐进消噪显影两套不同音画；附**零冗余 1× 完美保密 OTP** 与浏览器 DIY 工坊 |
+| **④ 三面派 MP4 噪声锁** | https://noir406.github.io/inflate-resonance/mp4-lock.html | **ISOBMFF `uuid` 盒三面载体**：系统播放器双击正常播表层视频，拖进网页插钥匙 A 播 Rickroll MP4、插钥匙 B 播 Bad Apple!! MP4；附浏览器 DIY 三面 MP4 工坊 |
 
 ---
 
-## 快速体验
+## 核心思路一览
 
-1. 打开在线演示页面（或本地直接双击 `index.html`），保持左侧**黑底**，将右侧膨胀率从 `100%` 拖到 **`150%`** 并点击播放：
-   - **`100% ~ 147%`**：B 路截断（闷响 + 糊图）+ A 路欠焦（快进变调 + 斜切错位）
-   - **`150.0%`**：**A + B 双绿灯共振锁焦**（600 Hz 以上频谱炸开、原调原速高清人声 + 锐利幻影坦克）
-   - **`151% ~ 250%`**：B 路过采样依然无损高清，A 路拧过头继续慢放与反向错切
-2. 也可直接下载仓库内预置的两个真实合规对照包，用 WinRAR 校验合法性后再拖回页面实测：
-   - [`samples/rick_under_125pct.zip`](samples/rick_under_125pct.zip)（125% 欠膨胀对照包：WinRAR 正常解压，页面实测 B 路截断）
-   - [`samples/rick_resonance_150pct.zip`](samples/rick_resonance_150pct.zip)（150% 共振满载包：WinRAR 正常解压，页面 A+B 双绿灯解锁）
-3. 支持下载 `rick_base.wav` 喂给真实的 **[Henglie/Evihcra](https://github.com/Henglie/Evihcra)** 重新膨胀后拖回页面，实时读取外部 ZIP 中央目录膨胀率并联动 A 路共振对焦。
+### 1. A + B 膨胀共振双锁（`index.html`）
+- **WinRAR / 7-Zip 合规解压**：只得到黑底糊化幻影坦克 `rick_tank_base.png` + 600 Hz 低通闷响且 `2/3x` 预加速的 `rick_base.wav`。
+- **Gate B（离散副信道门槛）**：把 `14,210 B` 的高频人声残差与锐化层藏进 RFC 1951 §3.2.4 Stored 块的 5-bit 对齐忽略位 + 4-bit 块长（`LEN ∈ [1..16]`），每块合法藏 9 bit，物理门槛锁死在 `147.74%`。
+- **Gate A（连续共振角）**：拿实测膨胀率 $R = \text{comp\_size}/\text{uncomp\_size}$ 直接当逆拉伸与相位解错切旋钮（支持 Lanczos-3 Sinc / WSOLA / STFT Phase Vocoder），仅 $R = 150.0\%$ 时 $1.50 \times \frac{2}{3} = 1.000$ 锁焦。
+
+### 2. CDMA 4× 膨胀正交滤波（`cdma-filter.html`）
+- **不压缩包体积膨胀 $M$ 倍 $\equiv$ CDMA 扩频因子 $SF = M$**：将 1 维信道扩成 $M=4$ 维正交子空间 $\mathbb{R}^4$，用 $4\times 4$ Walsh-Hadamard 正交基混叠 4 路音画：
+  $$y = \frac{1}{4}\bigl(a\cdot w_0 + b_1\cdot w_1 + b_2\cdot w_2 + b_3\cdot w_3\bigr)$$
+- 拿任意与 $b_1, b_2, b_3$ 正交的滤波器向量 $c$ 做内积 $\langle c, y\rangle$，三路干扰项因 $\langle c, w_i\rangle = 0$ 严格消零，无损恢复目标 $a$；拖动任意一维旋钮偏离正交点，可实时看到/听到多路串台泄漏。
+
+### 3. 两面派 / 三面派可否认噪声锁（`dual-lock.html` & `mp4-lock.html`）
+- **零密码弹窗**：压缩包 / PNG / MP4 容器均不设加密头标记；
+- **任意正常文件即钥匙**：拿任意普通文件的 SHA-256 驱动 RFC 8439 ChaCha20 对交错双槽消噪；交出钥匙 A 可完整解出合理 A 面，而另一半交错字节保持 `~8.00 bit/B` 均匀白噪声，数学上无法证明 B 面存在；
+- **零冗余 1× OTP 模式**：单张等体积随机锁板 $C$ 与两把互补雪花钥匙 $K_A = (C - M_A)\bmod 256$、$K_B = (C - M_B)\bmod 256$，展示信息论级别的绝对可否认性。
 
 ---
 
-## 衍生实验：两面派噪声锁（可否认加密 · File-as-Key）
+## 📦 仓库内预置对照样本（`samples/`）
 
-同一份无密码、香农熵 `~8.00 bit/B` 的均匀噪声载体，插不同普通文件当钥匙分别解出两套完全不同的音画（支持浏览器本地 DIY 锻造）：
+| 文件 | 用途 |
+|---|---|
+| [`samples/rick_under_125pct.zip`](samples/rick_under_125pct.zip) | 125% 欠膨胀对照包（WinRAR 正常解压，主页实测 Gate B 截断） |
+| [`samples/rick_resonance_150pct.zip`](samples/rick_resonance_150pct.zip) | 150% 共振满载包（WinRAR 正常解压，主页实测 A+B 双绿灯解锁） |
+| [`samples/cdma_4x_inflated.zip`](samples/cdma_4x_inflated.zip) | 4× 膨胀 CDMA 压缩包（含 44.1 kHz 4-chip 混合 WAV + 图像码片） |
+| [`samples/dual_noise_lock_pack.zip`](samples/dual_noise_lock_pack.zip) | 无密码双面雪花锁包（含 `dual_lock.png` + `key_A_sun.png` + `key_B_moon.png`） |
+| [`samples/triple_face_carrier.mp4`](samples/triple_face_carrier.mp4) | 100% 可播放的三面派合法 MP4 载体（配 `samples/key_A_sun.png` / `key_B_moon.png`） |
 
-- **雪花 PNG 双钥匙 + 零冗余 1× 完美保密 OTP 实验室**：https://noir406.github.io/inflate-resonance/dual-lock.html
-- **三面派 MP4 噪声锁实验室（ISOBMFF `uuid` 盒，双击正常播视频 + 双钥匙变脸双 MP4）**：https://noir406.github.io/inflate-resonance/mp4-lock.html
-- 预置对照样本：[`samples/dual_noise_lock_pack.zip`](samples/dual_noise_lock_pack.zip) · [`samples/triple_face_carrier.mp4`](samples/triple_face_carrier.mp4) · [`samples/key_A_sun.png`](samples/key_A_sun.png) · [`samples/key_B_moon.png`](samples/key_B_moon.png)
-- **CDMA 4× 膨胀正交滤波器实验室（无密码纯线性代数内积消零）**：https://noir406.github.io/inflate-resonance/cdma-filter.html （对照包：[`samples/cdma_4x_inflated.zip`](samples/cdma_4x_inflated.zip)）
+---
+
+## License & Acknowledgments
+
+- 代码采用 **MIT License** 开源，欢迎交流与二创，引用请注明原仓库：`https://github.com/noir406/inflate-resonance`。
+- 反压缩与 DEFLATE 协议自由度实验受 [Henglie/Evihcra](https://github.com/Henglie/Evihcra) 启发。
