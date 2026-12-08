@@ -10,7 +10,7 @@
 | 实验模块 | 在线直达链接 | 核心原理与玩法 |
 |---|---|---|
 | **① A+B 膨胀共振双锁** | https://noir406.github.io/inflate-resonance/ | **RFC 1951 副信道带宽门槛（147.7%）× 连续共振角（150.0%）**：低于门槛残差物理截断、高于门槛过采样无损，仅 150% 音画同时锁焦；支持拖入真实 `Evihcra` 压缩包联动测倍率 |
-| **② CDMA 4× 正交滤波器** | https://noir406.github.io/inflate-resonance/cdma-filter.html | **零密码黑盒 · 纯线性代数内积消零**：用 4× 膨胀扩出 4 维 Walsh-Hadamard 正交空间，把目标 $a$ 与 3 个干扰幻影坦克 $b_1,b_2,b_3$ 混成一体；手拧 4 维滤波器 $c=[c_0,c_1,c_2,c_3]$，当 $\langle c,b_i\rangle=0$ 时 Web Audio 硬件反相消零，纯净滤出 $a$ |
+| **② CDMA 4× 正交滤波器** | https://noir406.github.io/inflate-resonance/cdma-filter.html | **零密码黑盒 · 纯线性代数内积消零**：用 4× 膨胀扩出 4 维 Walsh-Hadamard 正交空间，把 **Rickroll ($a$) + Bad Apple!! ($b_1$) + 哈基米 ($b_2$) + 曼波 ($b_3$)** 四路音画混成一体；手拧 4 维滤波器 $c=[c_0,c_1,c_2,c_3]$，当 $\langle c,b_i\rangle=0$ 时 Web Audio 硬件反相消零，纯净滤出目标，且支持浏览器现场替换任意音画 |
 | **③ 两面派噪声锁（PNG + OTP）** | https://noir406.github.io/inflate-resonance/dual-lock.html | **任意文件即钥匙 + 可否认加密**：同一块 `~8.00 bit/B` 雪花 PNG，不插钥匙听原版白噪声；插钥匙 A/B 实时演示 `0%→100%` 渐进消噪显影两套不同音画；附**零冗余 1× 完美保密 OTP** 与浏览器 DIY 工坊 |
 | **④ 三面派 MP4 噪声锁** | https://noir406.github.io/inflate-resonance/mp4-lock.html | **ISOBMFF `uuid` 盒三面载体**：系统播放器双击正常播表层视频，拖进网页插钥匙 A 播 Rickroll MP4、插钥匙 B 播 Bad Apple!! MP4；附浏览器 DIY 三面 MP4 工坊 |
 
