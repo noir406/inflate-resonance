@@ -39,3 +39,13 @@
    - [`samples/rick_under_125pct.zip`](samples/rick_under_125pct.zip)（125% 欠膨胀对照包：WinRAR 正常解压，页面实测 B 路截断）
    - [`samples/rick_resonance_150pct.zip`](samples/rick_resonance_150pct.zip)（150% 共振满载包：WinRAR 正常解压，页面 A+B 双绿灯解锁）
 3. 支持下载 `rick_base.wav` 喂给真实的 **[Henglie/Evihcra](https://github.com/Henglie/Evihcra)** 重新膨胀后拖回页面，实时读取外部 ZIP 中央目录膨胀率并联动 A 路共振对焦。
+
+---
+
+## 衍生实验：两面派噪声锁（可否认加密 · File-as-Key）
+
+同一份无密码、香农熵 `~8.00 bit/B` 的均匀噪声载体，插不同普通文件当钥匙分别解出两套完全不同的音画（支持浏览器本地 DIY 锻造）：
+
+- **雪花 PNG 双钥匙 + 零冗余 1× 完美保密 OTP 实验室**：https://noir406.github.io/inflate-resonance/dual-lock.html
+- **三面派 MP4 噪声锁实验室（ISOBMFF `uuid` 盒，双击正常播视频 + 双钥匙变脸双 MP4）**：https://noir406.github.io/inflate-resonance/mp4-lock.html
+- 预置对照样本：[`samples/dual_noise_lock_pack.zip`](samples/dual_noise_lock_pack.zip) · [`samples/triple_face_carrier.mp4`](samples/triple_face_carrier.mp4) · [`samples/key_A_sun.png`](samples/key_A_sun.png) · [`samples/key_B_moon.png`](samples/key_B_moon.png)
